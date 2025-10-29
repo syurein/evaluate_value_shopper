@@ -6,3 +6,5 @@ Flask
 pyngrok
 python-dotenv
 lxml
+playwright
+gradio

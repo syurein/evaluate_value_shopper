@@ -7,3 +7,4 @@ html_results
 *.bak
 __pycache__/
 venv
+*.pdf

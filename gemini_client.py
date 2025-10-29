@@ -27,8 +27,15 @@ except Exception as e:
 
 # --- 使用するモデルの定義 ---
 # (必要に応じて 'gemini-1.5-pro' などに変更してください)
-TEXT_MODEL_NAME = "gemini-1.5-flash"
-VISION_MODEL_NAME = "gemini-1.5-flash" # 1.5-flash/pro は両方Vision対応
+TEXT_MODEL_NAME = "gemini-2.5-flash"
+VISION_MODEL_NAME = "gemini-2.5-pro-preview-03-25"
+
+# 利用可能なモデルをリストアップして確認
+print("--- 利用可能なGeminiモデル ---")
+for m in genai.list_models():
+    if "generateContent" in m.supported_generation_methods:
+        print(f"- {m.name}")
+print("--------------------------")
 
 
 def ask_text(prompt: str) -> str:
