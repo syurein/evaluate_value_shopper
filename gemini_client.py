@@ -3,11 +3,14 @@
 import google.generativeai as genai
 import os
 from PIL import Image
+import dotenv
 
+# .envファイルから環境変数を読み込む
+dotenv.load_dotenv()
 # --- 初期設定 ---
 try:
     # 環境変数からAPIキーを読み込む
-    GOOGLE_API_KEY = os.environ["GOOGLE_API_KEY"]
+    GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
     genai.configure(api_key=GOOGLE_API_KEY)
 except KeyError:
     print("="*50)

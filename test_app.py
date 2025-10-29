@@ -5,7 +5,7 @@ import dotenv
 dotenv.load_dotenv()
 
 # 検索したい画像のURL
-image_url_to_search = "https://4e457fece2bf.ngrok-free.app/image"
+image_url_to_search = "https://068e2e41bc88.ngrok-free.app/image"#動的に変わるngrokのURLをここに貼り付けてください
 
 # SerpApiのエンドポイント
 api_url = "https://serpapi.com/search.json"
