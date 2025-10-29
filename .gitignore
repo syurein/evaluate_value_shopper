@@ -1,0 +1,9 @@
+*.env
+html_results
+*.png
+*.jpg
+*.jpeg
+*.log
+*.bak
+__pycache__/
+venv
