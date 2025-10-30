@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const startScreen = document.getElementById('start-screen');
     const loadingScreen = document.getElementById('loading-screen');
     const resultScreen = document.getElementById('result-screen');
+    const resultContainer = document.getElementById('result-content');
 
     const video = document.getElementById('camera-preview');
     const canvas = document.getElementById('camera-canvas');
@@ -20,7 +21,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const settingsIcon = document.getElementById('settings-icon');
     const settingsModal = document.getElementById('settings-modal');
     const closeModal = document.getElementById('close-modal');
-    const modeSelect = document.getElementById('mode-select');
     const webPageNumSlider = document.getElementById('web-page-num-slider');
     const webPageNumValue = document.getElementById('web-page-num-value');
 
@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
             video.srcObject = stream;
             video.style.display = 'block';
             capturedImagePreview.style.display = 'none';
-            initialControls.style.display = 'flex';
+            initialControls.style.display = 'block';
             analyzeControls.style.display = 'none';
         } catch (err) {
             console.error("カメラの起動に失敗しました: ", err);
@@ -56,11 +56,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- イベントリスナー ---
-
-    // ページ読み込み時にカメラを起動
     startCamera();
 
-    // 撮影ボタン
     captureBtn.addEventListener('click', () => {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
@@ -77,10 +74,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         stopCamera();
         initialControls.style.display = 'none';
-        analyzeControls.style.display = 'flex';
+        analyzeControls.style.display = 'block';
     });
 
-    // 画像選択ボタン
     uploadBtnInput.addEventListener('change', (event) => {
         const file = event.target.files[0];
         if (file) {
@@ -91,60 +87,48 @@ document.addEventListener('DOMContentLoaded', () => {
                 video.style.display = 'none';
                 stopCamera();
                 initialControls.style.display = 'none';
-                analyzeControls.style.display = 'flex';
+                analyzeControls.style.display = 'block';
             };
             reader.readAsDataURL(file);
-
             capturedBlob = file;
         }
     });
 
-    // 再撮影ボタン
     recaptureBtn.addEventListener('click', startCamera);
 
-    // 分析開始ボタン
     analyzeBtn.addEventListener('click', async () => {
         if (!capturedBlob) {
             alert("画像がありません。");
             return;
         }
 
-        // UIをローディング画面に切り替え
         startScreen.classList.add('hidden');
         loadingScreen.classList.remove('hidden');
+        resultScreen.classList.add('hidden');
 
-        // フォームデータを作成
         const formData = new FormData();
         formData.append('image', capturedBlob, 'captured_image.jpg');
-        formData.append('mode', modeSelect.value);
+        const selectedMode = document.querySelector('input[name="mode"]:checked').value;
+        formData.append('mode', selectedMode);
         formData.append('webPageNum', webPageNumSlider.value);
 
-        // APIリクエスト
         try {
             const response = await fetch('/analyze', {
                 method: 'POST',
                 body: formData
             });
-
             const result = await response.json();
-
             if (response.ok) {
                 displayResults(result);
             } else {
                 throw new Error(result.error || '不明なエラーが発生しました。');
             }
-
         } catch (error) {
             console.error('分析エラー:', error);
-            alert(`分析中にエラーが発生しました: ${error.message}`);
-            // エラーが発生したらスタート画面に戻る
-            loadingScreen.classList.add('hidden');
-            startScreen.classList.remove('hidden');
-            startCamera(); // カメラを再起動
+            displayError(error.message);
         }
     });
 
-    // もう一度試すボタン
     restartBtn.addEventListener('click', () => {
         resultScreen.classList.add('hidden');
         startScreen.classList.remove('hidden');
@@ -163,55 +147,58 @@ document.addEventListener('DOMContentLoaded', () => {
         webPageNumValue.textContent = event.target.value;
     });
 
-    // --- 結果表示処理 ---
+    // --- 結果・エラー表示処理 ---
+    function displayError(message) {
+        resultContainer.innerHTML = `<div class="alert alert-danger">${message}</div>`;
+        loadingScreen.classList.add('hidden');
+        resultScreen.classList.remove('hidden');
+    }
+
     function displayResults(data) {
         if (data.error) {
-            alert(`エラー: ${data.error}`);
-            loadingScreen.classList.add('hidden');
-            startScreen.classList.remove('hidden');
-            startCamera();
+            displayError(data.error);
             return;
         }
 
-        document.getElementById('product-name').textContent = data.product_name || 'N/A';
-        document.getElementById('estimated-price').textContent = data.estimated_price || 'N/A';
-        document.getElementById('genre').textContent = data.genre || 'N/A';
+        const featuresHtml = data.features && data.features.length > 0
+            ? `<ul>${data.features.map(item => `<li>${item}</li>`).join('')}</ul>`
+            : '<p>N/A</p>';
+
+        const sourcesHtml = data.source_urls && data.source_urls.length > 0
+            ? `<ul class="list-unstyled">${data.source_urls.map(url => `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a></li>`).join('')}</ul>`
+            : '<p>N/A</p>';
         
-        const featuresList = document.getElementById('features');
-        featuresList.innerHTML = '';
-        if (data.features && data.features.length > 0) {
-            const ul = document.createElement('ul');
-            data.features.forEach(item => {
-                const li = document.createElement('li');
-                li.textContent = item;
-                ul.appendChild(li);
-            });
-            featuresList.appendChild(ul);
-        } else {
-            featuresList.textContent = 'N/A';
-        }
+        const imageAnalysisHtml = data.image_analysis_summary
+            ? `<h6 class="card-subtitle mb-2 text-muted">AIによる画像分析</h6><p class="card-text">${data.image_analysis_summary}</p>`
+            : '';
 
-        document.getElementById('image-analysis-summary').textContent = data.image_analysis_summary || '(高速モードでは実行されません)';
+        const cardHtml = `
+            <div class="card mb-3">
+                <div class="row g-0">
+                    <div class="col-md-5 d-flex align-items-center justify-content-center bg-light-gray p-3">
+                        <img src="${data.uploaded_image}" class="img-fluid rounded-start" alt="アップロードされた画像">
+                    </div>
+                    <div class="col-md-7">
+                        <div class="card-body">
+                            <h4 class="card-title">${data.product_name || 'N/A'}</h4>
+                            <p class="card-text"><small class="text-muted">${data.genre || 'N/A'}</small></p>
+                            <div class="price-highlight my-3 p-3 rounded">
+                                <span class="text-muted">推定価格</span>
+                                <h3 class="fw-bold">${data.estimated_price || 'N/A'}</h3>
+                            </div>
+                            <h6 class="card-subtitle mb-2 text-muted">主な特徴</h6>
+                            ${featuresHtml}
+                            ${imageAnalysisHtml}
+                            <h6 class="card-subtitle mt-3 mb-2 text-muted">情報源URL</h6>
+                            ${sourcesHtml}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
 
-        const urlsContainer = document.getElementById('source-urls');
-        urlsContainer.innerHTML = '';
-        if (data.source_urls && data.source_urls.length > 0) {
-            const ul = document.createElement('ul');
-            data.source_urls.forEach(url => {
-                const li = document.createElement('li');
-                const a = document.createElement('a');
-                a.href = url;
-                a.textContent = url;
-                a.target = '_blank';
-                li.appendChild(a);
-                ul.appendChild(li);
-            });
-            urlsContainer.appendChild(ul);
-        } else {
-            urlsContainer.textContent = 'N/A';
-        }
+        resultContainer.innerHTML = cardHtml;
 
-        // UIを結果画面に切り替え
         loadingScreen.classList.add('hidden');
         resultScreen.classList.remove('hidden');
     }

@@ -1,63 +1,15 @@
-import os
-import threading
-import time
-import requests
-import json
-import re
-from flask import Flask, send_from_directory
-from pyngrok import ngrok
 from dotenv import load_dotenv
 from bs4 import BeautifulSoup
 import gemini_client
 from playwright.sync_api import sync_playwright
-from PIL import Image
+import time
+import requests
+import json
 from urllib.parse import urlparse
+import os
 
 # .envファイルから環境変数を読み込む
 load_dotenv()
-
-# --- グローバル変数 ---
-IMG_FILE = "temp_image.jpg"
-PORT = 8001 # Gradioとポートを分ける
-flask_thread = None
-public_url = None
-
-# --- Flask & ngrok (バックグラウンド処理) ---
-app_bg = Flask(__name__)
-
-@app_bg.route('/image')
-def serve_image():
-    return send_from_directory('.', IMG_FILE)
-
-def run_flask_app():
-    log = __import__('logging').getLogger('werkzeug')
-    log.setLevel(__import__('logging').ERROR)
-    app_bg.run(host='0.0.0.0', port=PORT)
-
-def start_server_and_get_url():
-    global flask_thread, public_url
-    # 既存のngrokトンネルを全て閉じる
-    for tunnel in ngrok.get_tunnels():
-        ngrok.disconnect(tunnel.public_url)
-    
-    ngrok_authtoken = os.getenv("NGROK_AUTHTOKEN")
-    if not ngrok_authtoken or "あなたの" in ngrok_authtoken:
-        raise ValueError("NGROK_AUTHTOKENが.envファイルに設定されていません。")
-    ngrok.set_auth_token(ngrok_authtoken)
-    
-    public_url = ngrok.connect(PORT).public_url
-    if flask_thread is None or not flask_thread.is_alive():
-        flask_thread = threading.Thread(target=run_flask_app)
-        flask_thread.daemon = True
-        flask_thread.start()
-    return f"{public_url}/image"
-
-def cleanup_ngrok():
-    global public_url
-    if public_url:
-        for tunnel in ngrok.get_tunnels():
-            ngrok.disconnect(tunnel.public_url)
-        public_url = None
 
 # --- データ収集 & 分析 本体 ---
 def search_similar_images(image_url):
@@ -68,6 +20,7 @@ def search_similar_images(image_url):
     response = requests.get("https://serpapi.com/search.json", params=params)
     response.raise_for_status()
     results = response.json()
+    print(results)
     return [match['link'] for match in results.get("visual_matches", []) if 'link' in match]
 
 def scrape_website_text(url):
@@ -150,20 +103,22 @@ def analyze_product_info(summaries, image_analysis, scraped_urls, exact_prices):
     except (json.JSONDecodeError, ValueError) as e:
         return {"error": f"JSON解析エラー: {e}", "raw_data": result_text}
 
-def run_analysis(image_bytes, mode, web_page_num):
+def run_analysis(image_path, image_filename, public_url, mode, web_page_num):
     try:
-        img = Image.open(image_bytes)
-        img.save(IMG_FILE)
-
         image_analysis = None
         summaries, scraped_urls, exact_prices = [], [], []
 
         if mode == "通常モード":
-            image_analysis = analyze_image(IMG_FILE)
+            image_analysis = analyze_image(image_path)
             if not image_analysis: raise Exception("Geminiによる画像分析に失敗")
+        elif mode == "高速モード":
+            print("高速モード選択: 画像分析をスキップ")
+            pass
+        
+        # app.pyから渡されたURLとファイル名で画像URLを組み立て
+        image_url = f"{public_url}/image/{image_filename}"
+        print(f"Using image URL: {image_url}")
 
-        # Web search is common to both modes
-        image_url = start_server_and_get_url()
         similar_image_urls = search_similar_images(image_url)
         if not similar_image_urls: raise Exception("類似画像が見つかりませんでした")
 
@@ -197,5 +152,3 @@ def run_analysis(image_bytes, mode, web_page_num):
 
     except Exception as e:
         return {"error": str(e)}
-    finally:
-        cleanup_ngrok()
