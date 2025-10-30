@@ -27,7 +27,7 @@ except Exception as e:
 
 # --- 使用するモデルの定義 ---
 # (必要に応じて 'gemini-1.5-pro' などに変更してください)
-TEXT_MODEL_NAME = "gemini-2.5-flash"
+TEXT_MODEL_NAME = "gemma-3-27b-it"
 VISION_MODEL_NAME = "gemini-2.5-pro-preview-03-25"
 
 # 利用可能なモデルをリストアップして確認

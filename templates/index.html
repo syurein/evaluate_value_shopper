@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品画像評価ツール</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <div id="main-container">
+        <!-- 初期画面 -->
+        <div id="start-screen">
+            <header>
+                <h1>商品画像評価ツール</h1>
+                <p>カメラで撮影または画像を選択して、商品の価値をAIが分析します。</p>
+            </header>
+            <div class="camera-container">
+                <video id="camera-preview" autoplay playsinline></video>
+                <canvas id="camera-canvas" style="display:none;"></canvas>
+                <img id="captured-image-preview" style="display:none;" alt="撮影された画像">
+            </div>
+            <div class="controls">
+                <button id="capture-btn" class="control-btn">写真を撮る</button>
+                <label for="upload-btn-input" class="control-btn upload-label">画像を選択
+                    <input type="file" id="upload-btn-input" accept="image/*" style="display:none;">
+                </label>
+            </div>
+            <div id="analyze-controls" style="display:none;">
+                <button id="recapture-btn" class="control-btn secondary-btn">再撮影</button>
+                <button id="analyze-btn" class="control-btn primary-btn">分析開始</button>
+            </div>
+        </div>
+
+        <!-- ローディング画面 -->
+        <div id="loading-screen" class="hidden">
+            <div class="loader"></div>
+            <p>AIが分析中です...</p>
+        </div>
+
+        <!-- 結果表示画面 -->
+        <div id="result-screen" class="hidden">
+            <header>
+                <h2>分析結果</h2>
+            </header>
+            <div class="result-grid">
+                <div class="result-item">
+                    <label>商品名</label>
+                    <p id="product-name">-</p>
+                </div>
+                <div class="result-item">
+                    <label>推定価格</label>
+                    <p id="estimated-price">-</p>
+                </div>
+                <div class="result-item">
+                    <label>ジャンル</label>
+                    <p id="genre">-</p>
+                </div>
+            </div>
+            <div class="result-item">
+                <label>主な特徴</label>
+                <div id="features">-</div>
+            </div>
+            <div class="result-item">
+                <label>AIによる画像分析の要約</label>
+                <p id="image-analysis-summary">-</p>
+            </div>
+            <div class="result-item">
+                <label>情報源URL</label>
+                <div id="source-urls">-</div>
+            </div>
+            <button id="restart-btn" class="control-btn primary-btn">もう一度試す</button>
+        </div>
+    </div>
+
+    <!-- 設定アイコン -->
+    <div id="settings-icon">⚙️</div>
+
+    <!-- 設定モーダル -->
+    <div id="settings-modal" class="hidden">
+        <div class="modal-content">
+            <span id="close-modal">&times;</span>
+            <h2>設定</h2>
+            <div class="setting-item">
+                <label for="mode-select">分析モード</label>
+                <select id="mode-select">
+                    <option value="通常モード">通常モード (画像分析 + Web検索)</option>
+                    <option value="高速モード">高速モード (Web検索のみ)</option>
+                </select>
+            </div>
+            <div class="setting-item">
+                <label for="web-page-num-slider">Webページ分析数: <span id="web-page-num-value">5</span></label>
+                <input type="range" id="web-page-num-slider" min="1" max="10" value="5">
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
